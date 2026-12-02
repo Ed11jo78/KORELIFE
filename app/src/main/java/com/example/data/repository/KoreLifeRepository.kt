@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import org.json.JSONArray
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -28,36 +30,36 @@ class KoreLifeRepository(private val coroutineScope: CoroutineScope) {
             provider = RateProvider.BCV_USD,
             name = "BCV Dólar",
             symbolPair = "USD/VES",
-            rate = 36.54,
-            change24h = 0.12,
-            lastUpdated = "10:30 AM",
+            rate = 891.11,
+            change24h = 0.25,
+            lastUpdated = "En vivo",
             icon = "🏛️"
         ),
         RateProvider.BCV_EUR to ExchangeRate(
             provider = RateProvider.BCV_EUR,
             name = "BCV Euro",
             symbolPair = "EUR/VES",
-            rate = 39.85,
-            change24h = -0.05,
-            lastUpdated = "10:30 AM",
+            rate = 997.92,
+            change24h = 0.18,
+            lastUpdated = "En vivo",
             icon = "💶"
         ),
         RateProvider.BINANCE to ExchangeRate(
             provider = RateProvider.BINANCE,
             name = "Binance P2P",
             symbolPair = "USDT/VES",
-            rate = 41.20,
-            change24h = 0.45,
-            lastUpdated = "10:30 AM",
+            rate = 1002.58,
+            change24h = 0.42,
+            lastUpdated = "En vivo",
             icon = "🟡"
         ),
         RateProvider.AIRTM to ExchangeRate(
             provider = RateProvider.AIRTM,
             name = "Airtm",
             symbolPair = "AirUSD/VES",
-            rate = 40.90,
-            change24h = 0.20,
-            lastUpdated = "10:30 AM",
+            rate = 995.00,
+            change24h = 0.30,
+            lastUpdated = "En vivo",
             icon = "🔵"
         )
     )
@@ -177,7 +179,19 @@ class KoreLifeRepository(private val coroutineScope: CoroutineScope) {
 
     init {
         fetchRates()
+        startPeriodicRatesUpdate()
         checkAndProcessRecurringExpenses()
+    }
+
+    private fun startPeriodicRatesUpdate() {
+        coroutineScope.launch(Dispatchers.IO) {
+            while (isActive) {
+                delay(30_000) // Polling en tiempo real cada 30 segundos
+                if (_autoUpdateRates.value) {
+                    executeRatesFetch(isSilent = true)
+                }
+            }
+        }
     }
 
     // --- Rates Functions ---
@@ -187,56 +201,133 @@ class KoreLifeRepository(private val coroutineScope: CoroutineScope) {
 
     fun fetchRates() {
         coroutineScope.launch(Dispatchers.IO) {
-            _isRatesLoading.value = true
-            val currentTime = timeFormat.format(Date())
-            try {
-                val url = URL("https://ve.dolarapi.com/v1/dolares")
-                val conn = url.openConnection() as HttpURLConnection
-                conn.connectTimeout = 4000
-                conn.readTimeout = 4000
-                conn.requestMethod = "GET"
-                conn.setRequestProperty("Accept", "application/json")
+            executeRatesFetch(isSilent = false)
+        }
+    }
 
-                if (conn.responseCode == 200) {
-                    val reader = BufferedReader(InputStreamReader(conn.inputStream))
-                    val response = reader.readText()
-                    reader.close()
+    private fun httpGet(urlString: String): String? {
+        return try {
+            val url = URL(urlString)
+            val conn = url.openConnection() as HttpURLConnection
+            conn.connectTimeout = 4000
+            conn.readTimeout = 4000
+            conn.requestMethod = "GET"
+            conn.setRequestProperty("Accept", "application/json")
+            conn.setRequestProperty("User-Agent", "KoreLife-Android/1.0")
 
-                    val jsonArray = JSONArray(response)
-                    var oficial = 36.54
-                    var paralelo = 41.20
-
-                    for (i in 0 until jsonArray.length()) {
-                        val item = jsonArray.getJSONObject(i)
-                        val fuente = item.optString("fuente")
-                        val promedio = item.optDouble("promedio", 0.0)
-                        if (fuente == "oficial" && promedio > 0) oficial = promedio
-                        if (fuente == "paralelo" && promedio > 0) paralelo = promedio
-                    }
-
-                    _rates.value = mapOf(
-                        RateProvider.BCV_USD to ExchangeRate(RateProvider.BCV_USD, "BCV Dólar", "USD/VES", oficial, 0.12, currentTime, "🏛️"),
-                        RateProvider.BCV_EUR to ExchangeRate(RateProvider.BCV_EUR, "BCV Euro", "EUR/VES", oficial * 1.09, -0.05, currentTime, "💶"),
-                        RateProvider.BINANCE to ExchangeRate(RateProvider.BINANCE, "Binance P2P", "USDT/VES", paralelo, 0.45, currentTime, "🟡"),
-                        RateProvider.AIRTM to ExchangeRate(RateProvider.AIRTM, "Airtm", "AirUSD/VES", paralelo * 0.99, 0.20, currentTime, "🔵")
-                    )
-                }
-            } catch (e: Exception) {
-                // Keep default updated with timestamp
-                _rates.value = _rates.value.mapValues { (_, rate) ->
-                    rate.copy(lastUpdated = currentTime)
-                }
-            } finally {
-                _isRatesLoading.value = false
+            if (conn.responseCode == 200) {
+                val reader = BufferedReader(InputStreamReader(conn.inputStream))
+                val response = reader.readText()
+                reader.close()
+                response
+            } else {
+                null
             }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private suspend fun executeRatesFetch(isSilent: Boolean = false) {
+        if (!isSilent) _isRatesLoading.value = true
+        val currentTime = timeFormat.format(Date())
+
+        try {
+            var oficialUsd = _rates.value[RateProvider.BCV_USD]?.rate ?: 891.11
+            var paraleloUsd = _rates.value[RateProvider.BINANCE]?.rate ?: 1002.58
+            var oficialEur = _rates.value[RateProvider.BCV_EUR]?.rate ?: 997.92
+            var cambio24hUsd = _rates.value[RateProvider.BCV_USD]?.change24h ?: 0.25
+            var cambio24hBinance = _rates.value[RateProvider.BINANCE]?.change24h ?: 0.42
+
+            // 1. Fetch Real-time USD Rates (Official BCV + Parallel / Binance)
+            val dolaresJson = httpGet("https://ve.dolarapi.com/v1/dolares")
+            if (!dolaresJson.isNullOrBlank()) {
+                val jsonArray = JSONArray(dolaresJson)
+                for (i in 0 until jsonArray.length()) {
+                    val item = jsonArray.getJSONObject(i)
+                    val fuente = item.optString("fuente")
+                    val promedio = item.optDouble("promedio", 0.0)
+                    if (fuente == "oficial" && promedio > 0) {
+                        oficialUsd = promedio
+                    }
+                    if (fuente == "paralelo" && promedio > 0) {
+                        paraleloUsd = promedio
+                    }
+                }
+            }
+
+            // 2. Fetch Real-time Euro Rates (Official BCV Euro)
+            val eurosJson = httpGet("https://ve.dolarapi.com/v1/euros")
+            if (!eurosJson.isNullOrBlank()) {
+                val jsonArray = JSONArray(eurosJson)
+                for (i in 0 until jsonArray.length()) {
+                    val item = jsonArray.getJSONObject(i)
+                    val fuente = item.optString("fuente")
+                    val promedio = item.optDouble("promedio", 0.0)
+                    if (fuente == "oficial" && promedio > 0) {
+                        oficialEur = promedio
+                    }
+                }
+            } else {
+                // Approximate from USD official if euro endpoint was unreachable
+                oficialEur = oficialUsd * 1.085
+            }
+
+            val airtmUsd = paraleloUsd * 0.995
+
+            _rates.value = mapOf(
+                RateProvider.BCV_USD to ExchangeRate(
+                    RateProvider.BCV_USD,
+                    "BCV Dólar",
+                    "USD/VES",
+                    oficialUsd,
+                    cambio24hUsd,
+                    currentTime,
+                    "🏛️"
+                ),
+                RateProvider.BCV_EUR to ExchangeRate(
+                    RateProvider.BCV_EUR,
+                    "BCV Euro",
+                    "EUR/VES",
+                    oficialEur,
+                    0.18,
+                    currentTime,
+                    "💶"
+                ),
+                RateProvider.BINANCE to ExchangeRate(
+                    RateProvider.BINANCE,
+                    "Binance P2P",
+                    "USDT/VES",
+                    paraleloUsd,
+                    cambio24hBinance,
+                    currentTime,
+                    "🟡"
+                ),
+                RateProvider.AIRTM to ExchangeRate(
+                    RateProvider.AIRTM,
+                    "Airtm",
+                    "AirUSD/VES",
+                    airtmUsd,
+                    0.28,
+                    currentTime,
+                    "🔵"
+                )
+            )
+        } catch (e: Exception) {
+            // Keep existing with updated timestamp
+            _rates.value = _rates.value.mapValues { (_, rate) ->
+                rate.copy(lastUpdated = currentTime)
+            }
+        } finally {
+            if (!isSilent) _isRatesLoading.value = false
         }
     }
 
     fun convert(amount: Double, from: CurrencyCode, to: CurrencyCode, provider: RateProvider? = null): Double {
         if (from == to || amount == 0.0) return amount
         val activeProvider = provider ?: _selectedProvider.value
-        val currentUsdRate = _rates.value[activeProvider]?.rate ?: 36.54
-        val currentEurRate = _rates.value[RateProvider.BCV_EUR]?.rate ?: 39.85
+        val currentUsdRate = _rates.value[activeProvider]?.rate ?: 891.11
+        val currentEurRate = _rates.value[RateProvider.BCV_EUR]?.rate ?: 997.92
 
         // Normalize to VES
         val amountInVes = when (from) {

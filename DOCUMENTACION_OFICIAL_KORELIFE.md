@@ -1,4 +1,4 @@
-﻿# 📘 DOCUMENTACIÓN TÉCNICA Y OPERATIVA OFICIAL: KORELIFE (LIFE OS)
+# 📘 DOCUMENTACIÓN TÉCNICA Y OPERATIVA OFICIAL: KORELIFE (LIFE OS)
 
 ---
 
@@ -97,4 +97,27 @@ npx eas build --platform android --profile preview
 ```
 
 ---
-*KoreLife Platform — Documentación Técnica Oficial v1.0.0*
+
+## 6. INTEGRACIÓN CLOUD Y TIEMPO REAL
+
+### A. Firebase Cloud Messaging (FCM Push)
+- **Proyecto Firebase:** `gen-lang-client-0297661537`
+- **Application ID:** `com.aistudio.korelife.wvxpt`
+- **Servicio Android:** `KoreFirebaseMessagingService.kt` con canal prioritario `korelife_admin_fcm`.
+- **Tópicos Globales Activos:**
+  - `#all_users`: Comunicados generales a todos los dispositivos móviles instalados.
+  - `#transacciones`: Alertas automáticas de ingresos y gastos registrados.
+  - `#anuncios`: Novedades del sistema y actualizaciones oficiales.
+- **Consola Web Administrativa:** Tab dedicada `Push FCM (Móvil)` con selector de tópicos o token específico, 4 plantillas con 1-clic y vista previa interactiva estilo notificación Android.
+
+### B. Supabase Cloud (PostgreSQL 16 & Realtime WebSocket)
+- **Project Reference ID:** `cwnmxwtqhxgezqzisudj`
+- **Project URL:** `https://cwnmxwtqhxgezqzisudj.supabase.co`
+- **Canal WSS Realtime:** `korelife_realtime_channel` escuchando inserciones y mutaciones en tabla `public.transactions`.
+
+### C. APIs Financieras en Vivo
+- **Tasa BCV Oficial:** `https://ve.dolarapi.com/v1/dolares/oficial` con fallback secundario.
+- **Binance P2P USDT:** `https://pydolarve.org/api/v1/dollar?monitor=binance`.
+
+---
+*KoreLife Platform — Documentación Técnica Oficial v1.0.0 Actualizada*

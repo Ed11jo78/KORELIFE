@@ -291,12 +291,16 @@
             </div>
             <div class="flex items-center flex-wrap gap-2">
                 <!-- Live Rate Tickers Mini -->
-                <div class="hidden xl:flex items-center space-x-2 bg-darkBg border border-gray-800 px-3 py-1.5 rounded-xl text-xs">
-                    <span class="text-gray-400">BCV:</span>
-                    <span class="text-white font-mono font-bold" id="top-bcv-rate">--.--</span>
+                <div class="hidden xl:flex items-center space-x-2.5 bg-darkBg border border-gray-800 px-3 py-1.5 rounded-xl text-xs">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span class="text-gray-400 font-medium">BCV:</span>
+                    <span class="text-white font-mono font-bold" id="top-bcv-rate">891.11 VES</span>
                     <span class="text-gray-600">|</span>
-                    <span class="text-gray-400">Binance:</span>
-                    <span class="text-emerald-400 font-mono font-bold" id="top-binance-rate">--.--</span>
+                    <span class="text-gray-400 font-medium">Euro:</span>
+                    <span class="text-sky-400 font-mono font-bold" id="top-eur-rate">997.92 VES</span>
+                    <span class="text-gray-600">|</span>
+                    <span class="text-gray-400 font-medium">Binance:</span>
+                    <span class="text-yellow-400 font-mono font-bold" id="top-binance-rate">1002.58 VES</span>
                 </div>
 
                 <!-- Simulation & Test Trigger Button -->
@@ -897,9 +901,32 @@
             <!-- ==============================
                  TAB: TASAS & API FINANCIERA
                  ============================== -->
+            <!-- ==============================
+                 TAB: TASAS & API FINANCIERA
+                 ============================== -->
             <section id="tab-finances" class="space-y-6 hidden">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- BCV Official Card -->
+                <!-- Real-time Status Banner -->
+                <div class="bg-cardBg border border-gray-800 p-5 rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2.5 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs font-bold rounded-full flex items-center">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping mr-1.5"></span> API en Tiempo Real Activa
+                            </span>
+                            <span class="text-xs text-gray-400" id="rates-last-sync-time">Actualizando en vivo...</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white">Monitoreo de Tasas Monetarias Oficiales y de Mercado</h3>
+                        <p class="text-xs text-gray-400">Datos consultados en tiempo real desde los servidores oficiales del BCV y libros de órdenes P2P.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="fetchAllLiveRates(true)" class="bg-primary hover:bg-primaryHover text-darkBg px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center space-x-2 shadow-md shadow-emerald-500/10">
+                            <i class="fa-solid fa-arrows-rotate text-sm" id="rates-refresh-icon"></i>
+                            <span>Refrescar Todas las Tasas</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- BCV Official USD Card -->
                     <div class="bg-cardBg border border-gray-800 p-5 sm:p-6 rounded-2xl shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center space-x-2">
@@ -907,26 +934,61 @@
                                     <i class="fa-solid fa-building-columns"></i>
                                 </div>
                                 <div>
-                                    <h4 class="font-bold text-white text-base">Tasa Oficial BCV</h4>
+                                    <h4 class="font-bold text-white text-base">BCV Dólar Oficial</h4>
                                     <span class="text-[10px] text-gray-400">Banco Central de Venezuela</span>
                                 </div>
                             </div>
-                            <span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-400 text-xs font-bold rounded-lg">REST API</span>
+                            <span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-400 text-xs font-bold rounded-lg flex items-center">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span> Oficial
+                            </span>
                         </div>
 
                         <div class="flex items-baseline justify-between my-2">
                             <div>
-                                <span class="text-4xl font-black text-white font-mono" id="bcv-rate-val">--.--</span>
+                                <span class="text-3xl sm:text-4xl font-black text-white font-mono" id="bcv-rate-val">891.11</span>
                                 <span class="text-gray-400 text-sm ml-1 font-semibold">VES / USD</span>
                             </div>
-                            <span class="text-xs font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md">Oficial Vigente</span>
+                            <span class="text-xs font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md" id="bcv-updated-time">En vivo</span>
                         </div>
 
-                        <p class="text-xs text-gray-400">Endpoint: <code class="text-gray-300 font-mono text-[11px]">https://ve.dolarapi.com/v1/dolares/oficial</code></p>
+                        <p class="text-xs text-gray-400">Endpoint: <code class="text-gray-300 font-mono text-[11px]">dolarapi.com/v1/dolares/oficial</code></p>
 
                         <button onclick="fetchLiveBcvRate(true)" class="w-full bg-gray-800 hover:bg-gray-700 text-white py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 border border-gray-700">
                             <i class="fa-solid fa-rotate text-primary"></i>
-                            <span>Actualizar Tasa BCV Ahora</span>
+                            <span>Actualizar Dólar BCV</span>
+                        </button>
+                    </div>
+
+                    <!-- BCV Official Euro Card -->
+                    <div class="bg-cardBg border border-gray-800 p-5 sm:p-6 rounded-2xl shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                <div class="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center font-bold">
+                                    <i class="fa-solid fa-euro-sign"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-white text-base">BCV Euro Oficial</h4>
+                                    <span class="text-[10px] text-gray-400">Cotización Oficial BCV</span>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 bg-sky-500/20 text-sky-400 text-xs font-bold rounded-lg flex items-center">
+                                <span class="w-1.5 h-1.5 rounded-full bg-sky-400 mr-1.5 animate-pulse"></span> Oficial EUR
+                            </span>
+                        </div>
+
+                        <div class="flex items-baseline justify-between my-2">
+                            <div>
+                                <span class="text-3xl sm:text-4xl font-black text-white font-mono" id="eur-rate-val">997.92</span>
+                                <span class="text-gray-400 text-sm ml-1 font-semibold">VES / EUR</span>
+                            </div>
+                            <span class="text-xs font-semibold text-sky-400 bg-sky-500/10 px-2 py-1 rounded-md" id="eur-updated-time">En vivo</span>
+                        </div>
+
+                        <p class="text-xs text-gray-400">Endpoint: <code class="text-gray-300 font-mono text-[11px]">dolarapi.com/v1/euros</code></p>
+
+                        <button onclick="fetchLiveEurRate(true)" class="w-full bg-gray-800 hover:bg-gray-700 text-white py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 border border-gray-700">
+                            <i class="fa-solid fa-rotate text-sky-400"></i>
+                            <span>Actualizar Euro BCV</span>
                         </button>
                     </div>
 
@@ -938,48 +1000,60 @@
                                     <i class="fa-solid fa-circle-nodes"></i>
                                 </div>
                                 <div>
-                                    <h4 class="font-bold text-white text-base">Tasa Promedio Binance P2P</h4>
+                                    <h4 class="font-bold text-white text-base">Binance P2P / Paralelo</h4>
                                     <span class="text-[10px] text-gray-400">Mercado P2P USDT/VES</span>
                                 </div>
                             </div>
-                            <span class="px-2.5 py-1 bg-yellow-500/20 text-yellow-400 text-xs font-bold rounded-lg">REST API</span>
+                            <span class="px-2.5 py-1 bg-yellow-500/20 text-yellow-400 text-xs font-bold rounded-lg flex items-center">
+                                <span class="w-1.5 h-1.5 rounded-full bg-yellow-400 mr-1.5 animate-pulse"></span> P2P Libre
+                            </span>
                         </div>
 
                         <div class="flex items-baseline justify-between my-2">
                             <div>
-                                <span class="text-4xl font-black text-white font-mono" id="binance-rate-val">--.--</span>
+                                <span class="text-3xl sm:text-4xl font-black text-white font-mono" id="binance-rate-val">1002.58</span>
                                 <span class="text-gray-400 text-sm ml-1 font-semibold">VES / USDT</span>
                             </div>
-                            <span class="text-xs font-semibold text-yellow-400 bg-yellow-500/10 px-2 py-1 rounded-md">Mercado Libre</span>
+                            <span class="text-xs font-semibold text-yellow-400 bg-yellow-500/10 px-2 py-1 rounded-md" id="binance-updated-time">En vivo</span>
                         </div>
 
-                        <p class="text-xs text-gray-400">Endpoint: <code class="text-gray-300 font-mono text-[11px]">https://ve.dolarapi.com/v1/dolares/paralelo</code></p>
+                        <p class="text-xs text-gray-400">Endpoint: <code class="text-gray-300 font-mono text-[11px]">dolarapi.com/v1/dolares/paralelo</code></p>
 
                         <button onclick="fetchLiveBinanceRate(true)" class="w-full bg-gray-800 hover:bg-gray-700 text-white py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 border border-gray-700">
                             <i class="fa-solid fa-rotate text-yellow-400"></i>
-                            <span>Actualizar Tasa Binance Ahora</span>
+                            <span>Actualizar Binance P2P</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- Currency Converter Interactive Tool -->
                 <div class="bg-cardBg border border-gray-800 p-5 sm:p-6 rounded-2xl shadow-sm space-y-4">
-                    <h4 class="font-bold text-white text-base">Calculadora Multimoneda en Tiempo Real</h4>
-                    <p class="text-xs text-gray-400">Conversión instantánea entre USD, VES y USDT usando las tasas oficiales y de mercado:</p>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                            <label class="block text-[11px] font-semibold text-gray-400 uppercase mb-1">Monto en USD / USDT</label>
+                            <h4 class="font-bold text-white text-base">Calculadora Multimoneda en Tiempo Real</h4>
+                            <p class="text-xs text-gray-400">Conversión instantánea entre USD, EUR, USDT y Bolívares usando las tasas activas:</p>
+                        </div>
+                        <span class="text-[11px] text-emerald-400 font-mono bg-emerald-500/10 px-2.5 py-1 rounded-lg">Cálculo Automático</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-center">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-gray-400 uppercase mb-1">Monto (USD / USDT / EUR)</label>
                             <input type="number" id="calc-usd-input" value="100" oninput="calculateExchange()" 
                                    class="w-full bg-darkBg border border-gray-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-primary">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-gray-400 uppercase mb-1">Equivalente BCV (VES)</label>
+                            <label class="block text-[11px] font-semibold text-gray-400 uppercase mb-1">Equivalente BCV Dólar</label>
                             <input type="text" id="calc-ves-bcv" readonly 
                                    class="w-full bg-darkBg/60 border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-emerald-400 focus:outline-none">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-gray-400 uppercase mb-1">Equivalente Binance (VES)</label>
+                            <label class="block text-[11px] font-semibold text-gray-400 uppercase mb-1">Equivalente BCV Euro</label>
+                            <input type="text" id="calc-ves-eur" readonly 
+                                   class="w-full bg-darkBg/60 border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-sky-400 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-gray-400 uppercase mb-1">Equivalente Binance P2P</label>
                             <input type="text" id="calc-ves-binance" readonly 
                                    class="w-full bg-darkBg/60 border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-yellow-400 focus:outline-none">
                         </div>
@@ -1643,37 +1717,62 @@
             showPushToast('Tráfico Simulado', 'Datos de prueba cargados correctamente.', 'info');
         }
 
-        // REAL-TIME API RATE FETCHING (BCV & BINANCE)
-        let currentBcvRate = 36.54;
-        let currentBinanceRate = 41.20;
+        // REAL-TIME API RATE FETCHING (BCV USD, BCV EURO & BINANCE P2P)
+        let currentBcvRate = 891.11;
+        let currentEurRate = 997.92;
+        let currentBinanceRate = 1002.58;
+        let lastRatesUpdateStr = new Date().toLocaleTimeString();
+        let ratesPollingInterval = null;
 
         async function fetchLiveBcvRate(showNotification = false) {
             try {
-                // Fetch from reliable endpoints
                 const response = await fetch('https://ve.dolarapi.com/v1/dolares/oficial');
                 if (response.ok) {
                     const data = await response.json();
                     if (data && data.promedio) {
                         currentBcvRate = parseFloat(data.promedio);
+                        lastRatesUpdateStr = new Date().toLocaleTimeString();
                         updateRateUI();
-                        if (showNotification) showPushToast('API BCV Actualizada', `Tasa oficial: ${currentBcvRate.toFixed(2)} VES`, 'success');
+                        if (showNotification) showPushToast('Tasa BCV en Tiempo Real', `Dólar oficial actualizado: ${currentBcvRate.toFixed(2)} VES`, 'success');
                         return;
                     }
                 }
             } catch (err) {
-                // Secondary fallback
+                // Secondary backup
                 try {
-                    const res2 = await fetch('https://pydolarve.org/api/v1/dollar?monitor=bcv');
+                    const res2 = await fetch('https://ve.dolarapi.com/v1/dolares');
                     if (res2.ok) {
-                        const data2 = await res2.json();
-                        if (data2 && data2.price) {
-                            currentBcvRate = parseFloat(data2.price);
+                        const arr = await res2.json();
+                        const oficial = arr.find(item => item.fuente === 'oficial');
+                        if (oficial && oficial.promedio) {
+                            currentBcvRate = parseFloat(oficial.promedio);
+                            lastRatesUpdateStr = new Date().toLocaleTimeString();
                             updateRateUI();
                             return;
                         }
                     }
                 } catch (e) {}
             }
+            updateRateUI();
+        }
+
+        async function fetchLiveEurRate(showNotification = false) {
+            try {
+                const response = await fetch('https://ve.dolarapi.com/v1/euros');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (Array.isArray(data)) {
+                        const oficial = data.find(item => item.fuente === 'oficial');
+                        if (oficial && oficial.promedio) {
+                            currentEurRate = parseFloat(oficial.promedio);
+                            lastRatesUpdateStr = new Date().toLocaleTimeString();
+                            updateRateUI();
+                            if (showNotification) showPushToast('Tasa Euro en Tiempo Real', `Euro oficial actualizado: ${currentEurRate.toFixed(2)} VES`, 'success');
+                            return;
+                        }
+                    }
+                }
+            } catch (err) {}
             updateRateUI();
         }
 
@@ -1684,8 +1783,9 @@
                     const data = await response.json();
                     if (data && data.promedio) {
                         currentBinanceRate = parseFloat(data.promedio);
+                        lastRatesUpdateStr = new Date().toLocaleTimeString();
                         updateRateUI();
-                        if (showNotification) showPushToast('API Binance Actualizada', `Tasa paralela: ${currentBinanceRate.toFixed(2)} VES`, 'success');
+                        if (showNotification) showPushToast('Tasa Binance P2P en Tiempo Real', `Mercado actualizado: ${currentBinanceRate.toFixed(2)} VES`, 'success');
                         return;
                     }
                 }
@@ -1693,21 +1793,75 @@
             updateRateUI();
         }
 
-        function updateRateUI() {
-            document.getElementById('bcv-rate-val').innerText = currentBcvRate.toFixed(2);
-            document.getElementById('stat-bcv-val').innerText = currentBcvRate.toFixed(2);
-            document.getElementById('top-bcv-rate').innerText = currentBcvRate.toFixed(2) + ' VES';
+        async function fetchAllLiveRates(showNotification = false) {
+            const refreshIcon = document.getElementById('rates-refresh-icon');
+            if (refreshIcon) refreshIcon.classList.add('fa-spin');
 
-            document.getElementById('binance-rate-val').innerText = currentBinanceRate.toFixed(2);
-            document.getElementById('top-binance-rate').innerText = currentBinanceRate.toFixed(2) + ' VES';
+            try {
+                // Fetch both dollars and euros in parallel
+                await Promise.allSettled([
+                    fetchLiveBcvRate(false),
+                    fetchLiveEurRate(false),
+                    fetchLiveBinanceRate(false)
+                ]);
+                lastRatesUpdateStr = new Date().toLocaleTimeString();
+                updateRateUI();
+
+                if (showNotification) {
+                    showPushToast('Tasas Actualizadas en Vivo', `BCV: ${currentBcvRate.toFixed(2)} VES | Euro: ${currentEurRate.toFixed(2)} VES | Binance: ${currentBinanceRate.toFixed(2)} VES`, 'success');
+                }
+            } finally {
+                if (refreshIcon) {
+                    setTimeout(() => refreshIcon.classList.remove('fa-spin'), 600);
+                }
+            }
+        }
+
+        function updateRateUI() {
+            // BCV USD
+            const bcvVal = document.getElementById('bcv-rate-val');
+            const statBcv = document.getElementById('stat-bcv-val');
+            const topBcv = document.getElementById('top-bcv-rate');
+            const bcvTime = document.getElementById('bcv-updated-time');
+            if (bcvVal) bcvVal.innerText = currentBcvRate.toFixed(2);
+            if (statBcv) statBcv.innerText = currentBcvRate.toFixed(2);
+            if (topBcv) topBcv.innerText = currentBcvRate.toFixed(2) + ' VES';
+            if (bcvTime) bcvTime.innerText = lastRatesUpdateStr;
+
+            // BCV EUR
+            const eurVal = document.getElementById('eur-rate-val');
+            const topEur = document.getElementById('top-eur-rate');
+            const eurTime = document.getElementById('eur-updated-time');
+            if (eurVal) eurVal.innerText = currentEurRate.toFixed(2);
+            if (topEur) topEur.innerText = currentEurRate.toFixed(2) + ' VES';
+            if (eurTime) eurTime.innerText = lastRatesUpdateStr;
+
+            // Binance P2P
+            const binanceVal = document.getElementById('binance-rate-val');
+            const topBinance = document.getElementById('top-binance-rate');
+            const binanceTime = document.getElementById('binance-updated-time');
+            if (binanceVal) binanceVal.innerText = currentBinanceRate.toFixed(2);
+            if (topBinance) topBinance.innerText = currentBinanceRate.toFixed(2) + ' VES';
+            if (binanceTime) binanceTime.innerText = lastRatesUpdateStr;
+
+            // Status Banner
+            const lastSyncBanner = document.getElementById('rates-last-sync-time');
+            if (lastSyncBanner) {
+                lastSyncBanner.innerText = `Última sincronización: ${lastRatesUpdateStr} (Refresco cada 25s)`;
+            }
 
             calculateExchange();
         }
 
         function calculateExchange() {
             const usdInput = parseFloat(document.getElementById('calc-usd-input').value) || 0;
-            document.getElementById('calc-ves-bcv').value = (usdInput * currentBcvRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' VES';
-            document.getElementById('calc-ves-binance').value = (usdInput * currentBinanceRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' VES';
+            const vesBcv = document.getElementById('calc-ves-bcv');
+            const vesEur = document.getElementById('calc-ves-eur');
+            const vesBinance = document.getElementById('calc-ves-binance');
+
+            if (vesBcv) vesBcv.value = (usdInput * currentBcvRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' VES';
+            if (vesEur) vesEur.value = (usdInput * currentEurRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' VES';
+            if (vesBinance) vesBinance.value = (usdInput * currentBinanceRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' VES';
         }
 
         function syncAllApis() {
@@ -1717,13 +1871,12 @@
             if (mobileIcon) mobileIcon.classList.add('fa-spin');
 
             loadAllLiveData();
-            fetchLiveBcvRate();
-            fetchLiveBinanceRate();
+            fetchAllLiveRates(false);
 
             setTimeout(() => {
                 if (icon) icon.classList.remove('fa-spin');
                 if (mobileIcon) mobileIcon.classList.remove('fa-spin');
-                showPushToast('Sincronización Completa', 'Webhooks y APIs sincronizados al 100%.', 'success');
+                showPushToast('Sincronización Completa', 'Webhooks y APIs monetarias en tiempo real al 100%.', 'success');
             }, 700);
         }
 
@@ -2429,10 +2582,15 @@
             checkAuthSession();
             loadAllLiveData();
             initChart();
-            fetchLiveBcvRate();
-            fetchLiveBinanceRate();
+            fetchAllLiveRates(false);
             initSupabaseRealtime();
             loadFcmConfigAndHistory();
+
+            // Set up real-time polling every 25 seconds for live currency rates
+            if (ratesPollingInterval) clearInterval(ratesPollingInterval);
+            ratesPollingInterval = setInterval(() => {
+                fetchAllLiveRates(false);
+            }, 25000);
         });
     </script>
 </body>

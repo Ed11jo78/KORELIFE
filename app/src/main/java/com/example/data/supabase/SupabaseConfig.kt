@@ -14,7 +14,7 @@ object SupabaseConfig {
         private set
 
     init {
-        // Attempt to load from environment if available
+        // Attempt to load from environment if available (filtering placeholders)
         val envUrl = System.getenv("SUPABASE_URL") 
             ?: System.getenv("EXPO_PUBLIC_SUPABASE_URL")
             ?: System.getenv("VITE_SUPABASE_URL")
@@ -22,10 +22,10 @@ object SupabaseConfig {
             ?: System.getenv("EXPO_PUBLIC_SUPABASE_ANON_KEY")
             ?: System.getenv("VITE_SUPABASE_ANON_KEY")
 
-        if (!envUrl.isNullOrBlank()) {
+        if (!envUrl.isNullOrBlank() && !envUrl.contains("your-project-ref") && !envUrl.contains("your_supabase_url")) {
             supabaseUrl = envUrl.trim()
         }
-        if (!envKey.isNullOrBlank()) {
+        if (!envKey.isNullOrBlank() && envKey != "your-anon-key" && envKey != "your_supabase_anon_key") {
             supabaseAnonKey = envKey.trim()
         }
     }
